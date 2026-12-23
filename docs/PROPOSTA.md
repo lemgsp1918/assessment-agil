@@ -10,7 +10,8 @@
 | Avaliação | Uma dimensão por vez, com as respostas relacionadas ao lado |
 | Consolidação | Mapa de calor, lacunas, boas práticas, oportunidades, dores e expectativas |
 | Relatório | Versão para imprimir ou salvar em PDF |
-| Dados | Excel, backup, restauração e dados de exemplo |
+| Dados | Excel, backup, importação por área e dados de exemplo |
+| Entrada | Senha da coordenação ou link pessoal do head (versão Netlify) |
 
 ## Modelo de dados
 

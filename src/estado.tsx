@@ -1,6 +1,7 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { diagnosticoExemplo } from './exemplo';
 import { lerDiagnostico, novoDiagnostico } from './modelo';
+import type { Papel } from './sync';
 import type { Area, Diagnostico } from './tipos';
 
 const CHAVE = 'diagnostico-product-ops';
@@ -8,7 +9,8 @@ const CHAVE_EXEMPLO = `${CHAVE}:exemplo`;
 const CHAVE_MODO = `${CHAVE}:modo`;
 const ESPERA_MS = 300;
 
-export type Gravacao = { estado: 'salvo'; em: Date | null } | { estado: 'salvando' } | { estado: 'erro' };
+export type Gravacao = { estado: 'salvo'; em: Date | null } | { estado: 'salvando' } | { estado: 'erro'; texto: string };
+export interface Acesso { criadoEm: string; ultimoUso: string | null }
 
 function carregar(exemplo: boolean): { dados: Diagnostico; aviso: string } {
   const chave = exemplo ? CHAVE_EXEMPLO : CHAVE;
@@ -32,8 +34,17 @@ interface Contexto {
   mudar: (f: (d: Diagnostico) => Diagnostico) => void;
   mudarArea: (id: string, f: (a: Area) => Area) => void;
   usarExemplo: (sim: boolean) => void;
+  papel: Papel;
+  /** Presente quando os dados vêm do banco compartilhado. */
+  servidor?: {
+    acessos: Record<string, Acesso>;
+    /** Devolve o link pessoal da área; o anterior deixa de valer. */
+    gerarAcesso: (area: string) => Promise<string>;
+    revogarAcesso: (area: string) => Promise<void>;
+    sair: () => Promise<void>;
+  };
 }
-const Ctx = createContext<Contexto | null>(null);
+export const Ctx = createContext<Contexto | null>(null);
 
 export function Provedor({ children }: { children: ReactNode }) {
   const [exemplo, setExemplo] = useState(() => localStorage.getItem(CHAVE_MODO) === 'exemplo');
@@ -54,7 +65,7 @@ export function Provedor({ children }: { children: ReactNode }) {
       pendente.current = null;
       setGravacao({ estado: 'salvo', em: new Date() });
     } catch {
-      setGravacao({ estado: 'erro' });
+      setGravacao({ estado: 'erro', texto: 'Não foi possível salvar. Baixe um backup em Dados.' });
     }
   }, []);
 
@@ -106,7 +117,7 @@ export function Provedor({ children }: { children: ReactNode }) {
     location.hash = '#/';
   }, [gravar]);
 
-  const valor = useMemo(() => ({ dados, exemplo, aviso, gravacao, mudar, mudarArea, usarExemplo }),
+  const valor = useMemo(() => ({ dados, exemplo, aviso, gravacao, mudar, mudarArea, usarExemplo, papel: 'coordenacao' as const }),
     [dados, exemplo, aviso, gravacao, mudar, mudarArea, usarExemplo]);
   return <Ctx.Provider value={valor}>{children}</Ctx.Provider>;
 }

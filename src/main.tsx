@@ -10,12 +10,19 @@ import { Dados } from './telas/Dados';
 import { Entrevista } from './telas/Entrevista';
 import { Painel } from './telas/Painel';
 import { Relatorio } from './telas/Relatorio';
+import { ProvedorServidor } from './servidor';
+
+const COMPARTILHADO = import.meta.env.VITE_COMPARTILHADO === 'sim';
 
 const MENU = [['', 'Painel'], ['areas', 'Áreas'], ['consolidacao', 'Consolidação'], ['dados', 'Dados']];
 
 function Tela({ rota }: { rota: string[] }) {
-  const { dados } = useEstado();
-  const [secao, id, aba = 'cadastro', item] = rota;
+  const { dados, papel } = useEstado();
+  const head = papel === 'head';
+  // O head só tem a própria área: qualquer outro endereço leva à entrevista dela.
+  const minha = head ? dados.areas[0] : undefined;
+  const dentro = rota[0] === 'areas' && rota[1] === minha?.id && ['entrevista', 'cadastro'].includes(rota[2]);
+  const [secao, id, aba = 'cadastro', item] = minha && !dentro ? ['areas', minha.id, 'entrevista'] : rota;
   if (!secao) return <Painel />;
   if (secao === 'consolidacao') return <Consolidacao />;
   if (secao === 'relatorio') return <Relatorio />;
@@ -23,7 +30,8 @@ function Tela({ rota }: { rota: string[] }) {
   if (secao === 'areas' && !id) return <Areas />;
   const area = secao === 'areas' ? dados.areas.find((a) => a.id === id) : undefined;
   if (!area) return <div className="vazio"><h1>Página não encontrada</h1><a href="#/">Ir para o painel</a></div>;
-  const abas = [['entrevista', 'Entrevista', `/${area.ultimoPasso}`], ['avaliacao', 'Avaliação', ''], ['cadastro', 'Cadastro', '']];
+  const abas = [['entrevista', 'Entrevista', `/${area.ultimoPasso}`], ['avaliacao', 'Avaliação', ''], ['cadastro', 'Cadastro', '']]
+    .filter(([k]) => !head || k !== 'avaliacao');
   return (
     <>
       <div className="topo area-topo">
@@ -37,24 +45,27 @@ function Tela({ rota }: { rota: string[] }) {
 }
 
 function App() {
-  const { exemplo, aviso, gravacao, usarExemplo } = useEstado();
+  const { exemplo, aviso, gravacao, usarExemplo, papel, servidor } = useEstado();
   const rota = useRota();
   return (
     <>
       <header className="nao-imprime">
         <a className="logo" href="#/"><i aria-hidden="true"><b /><b /><b /></i>Diagnóstico de Product Operations</a>
         <span className={`gravacao ${gravacao.estado}`} role="status">
-          {gravacao.estado === 'erro' ? 'Não foi possível salvar. Baixe um backup em Dados.' : gravacao.estado === 'salvando' ? 'Salvando…'
+          {gravacao.estado === 'erro' ? gravacao.texto : gravacao.estado === 'salvando' ? 'Salvando…'
             : gravacao.em ? `Salvo às ${gravacao.em.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })}` : ''}
         </span>
-        <nav className="abas" aria-label="Principal">{MENU.map(([k, n]) => <a key={k} href={`#/${k}`} aria-current={(rota[0] ?? '') === k ? 'page' : undefined}>{n}</a>)}</nav>
+        {papel === 'coordenacao' && <nav className="abas" aria-label="Principal">{MENU.map(([k, n]) => <a key={k} href={`#/${k}`} aria-current={(rota[0] ?? '') === k ? 'page' : undefined}>{n}</a>)}</nav>}
+        {servidor && <button className="link" onClick={() => void servidor.sair()}>Sair</button>}
       </header>
       {exemplo && <div className="faixa nao-imprime">Dados de exemplo, fictícios. <button className="link" onClick={() => usarExemplo(false)}>Voltar aos meus dados</button></div>}
+      {!servidor && !exemplo && <div className="faixa nao-imprime">Esta versão salva só neste navegador: outras pessoas não veem o que você preenche. <a href="#/dados">Baixar backup</a></div>}
       <main>{aviso && <p className="aviso ruim" role="alert">{aviso}</p>}<Tela rota={rota} /></main>
     </>
   );
 }
 
 // Pede ao navegador para não descartar os dados por falta de espaço.
-void navigator.storage?.persist?.();
-createRoot(document.getElementById('root')!).render(<StrictMode><Provedor><App /></Provedor></StrictMode>);
+if (!COMPARTILHADO) void navigator.storage?.persist?.();
+const Origem = COMPARTILHADO ? ProvedorServidor : Provedor;
+createRoot(document.getElementById('root')!).render(<StrictMode><Origem><App /></Origem></StrictMode>);

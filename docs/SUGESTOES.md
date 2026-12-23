@@ -24,6 +24,6 @@ As perguntas e dimensões do roteiro foram mantidas como estão. O que está aqu
 
 ## Próximas versões
 
-- Banco de dados e login, se mais de uma pessoa for entrevistar ou consultar.
+- Entrada por e-mail corporativo, no lugar da senha única da coordenação e dos links dos heads.
 - Segunda rodada do diagnóstico, para comparar a evolução das notas.
 - Envio dos blocos 1 e 4 aos heads antes da entrevista, como o roteiro recomenda.

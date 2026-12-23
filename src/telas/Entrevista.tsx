@@ -77,7 +77,8 @@ export function Entrevista({ area, passo }: { area: Area; passo: string }) {
 }
 
 function PerguntaCartao({ area, pergunta, numero }: { area: Area; pergunta: Pergunta; numero: string }) {
-  const { mudarArea } = useEstado();
+  const { mudarArea, papel } = useEstado();
+  const head = papel === 'head';
   const r = area.respostas[pergunta.id] ?? RESPOSTA_VAZIA;
   const [obs, setObs] = useState(!!r.observacao);
   const set = (p: Partial<Resposta>) => mudarArea(area.id, (a) => iniciar({
@@ -89,11 +90,11 @@ function PerguntaCartao({ area, pergunta, numero }: { area: Area; pergunta: Perg
       <label htmlFor={id}><span className="numero">{numero}</span>{pergunta.texto}</label>
       {pergunta.id === PERGUNTA_RACI && <MatrizRaci area={area} />}
       <textarea id={id} data-resposta rows={2} value={r.resposta} onKeyDown={avancar} onChange={(e) => set({ resposta: e.target.value })}
-        placeholder={pergunta.id === PERGUNTA_RACI ? 'Comentários sobre a matriz' : 'Resposta do head'} />
-      {obs && <textarea className="obs" rows={1} value={r.observacao} onChange={(e) => set({ observacao: e.target.value })}
+        placeholder={pergunta.id === PERGUNTA_RACI ? 'Comentários sobre a matriz' : head ? 'Sua resposta' : 'Resposta do head'} />
+      {obs && !head && <textarea className="obs" rows={1} value={r.observacao} onChange={(e) => set({ observacao: e.target.value })}
         aria-label={`Observação da pergunta ${numero}`} placeholder="Observação do entrevistador" />}
       <div className="pe">
-        {!obs && <button className="link" onClick={() => setObs(true)}>Adicionar observação</button>}
+        {!obs && !head && <button className="link" onClick={() => setObs(true)}>Adicionar observação</button>}
         <label><input type="checkbox" checked={r.retomar} onChange={(e) => set({ retomar: e.target.checked })} /> Retomar depois</label>
       </div>
     </article>
@@ -171,7 +172,8 @@ function Inventario({ area }: { area: Area }) {
 }
 
 function SinteseForm({ area }: { area: Area }) {
-  const { mudarArea } = useEstado();
+  const { mudarArea, papel } = useEstado();
+  const head = papel === 'head';
   const s = area.sintese;
   const set = (p: Partial<Sintese>) => mudarArea(area.id, (a) => ({ ...a, sintese: { ...a.sintese, ...p } }));
   const faltam = PERGUNTAS.length - Math.round(progresso(area) * PERGUNTAS.length);
@@ -194,19 +196,19 @@ function SinteseForm({ area }: { area: Area }) {
         <textarea aria-label="Boa prática a replicar" rows={2} value={s.boaPratica} onChange={(e) => set({ boaPratica: e.target.value })} />
       </section>
       <section className="cartao">
-        <h3>Expectativas do head em relação a Product Operations</h3>
+        <h3>{head ? 'O que você espera de Product Operations' : 'Expectativas do head em relação a Product Operations'}</h3>
         <Dito id="b6q9" usar={s.expectativas ? undefined : (t) => set({ expectativas: t })} />
         <textarea aria-label="Expectativas do head" rows={3} value={s.expectativas} onChange={(e) => set({ expectativas: e.target.value })} />
       </section>
       <section className="cartao">
         {area.status === 'concluida' ? (
-          <><h3>Entrevista concluída</h3><p>Próximo passo: avaliar as {totalDimensoes} dimensões. {confirmadas(area)} já têm nota confirmada.</p></>
+          <><h3>Entrevista concluída</h3><p>{head ? 'Obrigado. Suas respostas já estão com a coordenação, e você ainda pode ajustá-las.' : `Próximo passo: avaliar as ${totalDimensoes} dimensões. ${confirmadas(area)} já têm nota confirmada.`}</p></>
         ) : (
           <><h3>Encerrar a entrevista</h3><p>{faltam ? `${faltam} de ${PERGUNTAS.length} perguntas estão sem resposta. Você pode concluir assim mesmo e completar depois.` : 'Todas as perguntas foram respondidas.'}</p></>
         )}
         <div className="acoes">
           {area.status !== 'concluida' && <button className="bt pri" onClick={() => mudarArea(area.id, (a) => ({ ...a, status: 'concluida' }))}>Concluir entrevista</button>}
-          <a className={`bt ${area.status === 'concluida' ? 'pri' : ''}`} href={`#/areas/${area.id}/avaliacao`}>Avaliar maturidade</a>
+          {!head && <a className={`bt ${area.status === 'concluida' ? 'pri' : ''}`} href={`#/areas/${area.id}/avaliacao`}>Avaliar maturidade</a>}
         </div>
       </section>
     </>

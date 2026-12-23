@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Barra, Campo, Confirmar, data, SeloStatus } from '../componentes';
+import { Barra, Campo, Confirmar, data, diaLocal, SeloStatus } from '../componentes';
 import { useEstado } from '../estado';
 import { confirmadas, progresso } from '../logica';
 import { novaArea } from '../modelo';
@@ -38,28 +38,67 @@ export function Areas() {
 }
 
 export function Cadastro({ area }: { area: Area }) {
-  const { mudar, mudarArea } = useEstado();
+  const { mudar, mudarArea, papel, servidor } = useEstado();
+  const head = papel === 'head';
   const [excluir, setExcluir] = useState(false);
   const set = (p: Partial<Area>) => mudarArea(area.id, (a) => ({ ...a, ...p }));
   return (
+    <>
     <div className="cartao estreito">
       <div className="duas">
-        <Campo rotulo="Nome da área"><input value={area.nome} onChange={(e) => set({ nome: e.target.value })} /></Campo>
+        <Campo rotulo="Nome da área"><input disabled={head} value={area.nome} onChange={(e) => set({ nome: e.target.value })} /></Campo>
         <Campo rotulo="Nome do head"><input value={area.head} onChange={(e) => set({ head: e.target.value })} /></Campo>
-        <Campo rotulo="Status da entrevista">
+        {!head && <><Campo rotulo="Status da entrevista">
           <select value={area.status} onChange={(e) => set({ status: e.target.value as Status })}>{STATUS.map((s) => <option key={s.id} value={s.id}>{s.nome}</option>)}</select>
         </Campo>
-        <Campo rotulo="Data da entrevista"><input type="date" value={area.data} onChange={(e) => set({ data: e.target.value })} /></Campo>
+        <Campo rotulo="Data da entrevista"><input type="date" value={area.data} onChange={(e) => set({ data: e.target.value })} /></Campo></>}
       </div>
       <Campo rotulo="Produtos"><textarea rows={3} value={area.produtos} onChange={(e) => set({ produtos: e.target.value })} /></Campo>
       <Campo rotulo="Contexto da área"><textarea rows={4} value={area.contexto} onChange={(e) => set({ contexto: e.target.value })} /></Campo>
       <div className="acoes">
         <a className="bt pri" href={`#/areas/${area.id}/entrevista/${area.ultimoPasso}`}>Ir para a entrevista</a>
-        <button className="bt perigo" onClick={() => setExcluir(true)}>Excluir área</button>
+        {!head && <button className="bt perigo" onClick={() => setExcluir(true)}>Excluir área</button>}
       </div>
       <Confirmar titulo={`Excluir ${area.nome || 'esta área'}?`} acao="Excluir área" aberta={excluir} aoFechar={() => setExcluir(false)}
         texto="Respostas, notas e síntese desta área serão apagadas. Não é possível desfazer."
         aoConfirmar={() => { mudar((d) => ({ ...d, areas: d.areas.filter((a) => a.id !== area.id) })); location.hash = '#/areas'; }} />
     </div>
+    {servidor && !head && <AcessoDoHead key={area.id} area={area} />}
+    </>
+  );
+}
+
+function AcessoDoHead({ area }: { area: Area }) {
+  const { acessos, gerarAcesso, revogarAcesso } = useEstado().servidor!;
+  const [link, setLink] = useState('');
+  const [msg, setMsg] = useState('');
+  const [confirmar, setConfirmar] = useState<'gerar' | 'revogar' | null>(null);
+  const [ocupado, setOcupado] = useState(false);
+  const ativo = acessos[area.id];
+  const executar = async (acao: 'gerar' | 'revogar') => {
+    setOcupado(true); setMsg(''); setLink('');
+    try {
+      if (acao === 'gerar') setLink(await gerarAcesso(area.id));
+      else { await revogarAcesso(area.id); setMsg('Acesso revogado.'); }
+    } catch (e) { setMsg((e as Error).message); }
+    setOcupado(false);
+  };
+  const copiar = () => navigator.clipboard.writeText(link).then(() => setMsg('Link copiado.'), () => setMsg('Não foi possível copiar. Selecione o link e copie.'));
+  return (
+    <section className="cartao estreito">
+      <h2>Acesso do head</h2>
+      <p>O head entra por um link pessoal e vê só esta área: entrevista, RACI, inventário e síntese. Notas, avaliações e observações ficam com a coordenação.</p>
+      {ativo ? <p className="ajuda">Link ativo desde {diaLocal(ativo.criadoEm)}. {ativo.ultimoUso ? `Último acesso em ${diaLocal(ativo.ultimoUso)}.` : 'Ainda não foi usado.'}</p> : <p className="ajuda">Nenhum link ativo.</p>}
+      {link && <><Campo rotulo="Link pessoal" ajuda="Copie agora: por segurança, ele não aparece de novo. Envie só para o head, pois quem tiver o link entra na área."><input readOnly value={link} onFocus={(e) => e.target.select()} /></Campo></>}
+      {msg && <p role="status">{msg}</p>}
+      <div className="acoes">
+        {link && <button className="bt pri" onClick={copiar}>Copiar link</button>}
+        <button className={`bt ${ativo ? '' : 'pri'}`} disabled={ocupado} onClick={() => (ativo ? setConfirmar('gerar') : void executar('gerar'))}>{ativo ? 'Gerar novo link' : 'Gerar link de acesso'}</button>
+        {ativo && <button className="bt perigo" disabled={ocupado} onClick={() => setConfirmar('revogar')}>Revogar acesso</button>}
+      </div>
+      <Confirmar aberta={!!confirmar} aoFechar={() => setConfirmar(null)} aoConfirmar={() => void executar(confirmar!)}
+        titulo={confirmar === 'gerar' ? 'Gerar um novo link?' : 'Revogar o acesso?'} acao={confirmar === 'gerar' ? 'Gerar novo link' : 'Revogar acesso'}
+        texto="O link atual para de funcionar na hora. As respostas já salvas continuam guardadas." />
+    </section>
   );
 }
