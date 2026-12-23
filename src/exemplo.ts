@@ -1,6 +1,27 @@
 import { ARTEFATOS, ATIVIDADES_RACI, DIMENSOES, PERGUNTAS } from './roteiro';
 import { AVALIACAO_VAZIA, ITEM_VAZIO, novaArea } from './modelo';
-import type { Diagnostico, ValorRaci } from './tipos';
+import type { Diagnostico, PapelSquad, Pessoa, Squad, ValorRaci } from './tipos';
+
+/** Squads fictícias, com pessoas que atuam em mais de uma squad e em mais de um produto. */
+function squadsExemplo(): { squads: Squad[]; pessoas: Pessoa[] } {
+  const equipe: [string, string, string, [string, PapelSquad][]][] = [
+    ['exemplo-1', 'Squad Faturamento', 'Evoluir a emissão e a conferência de documentos fiscais.', [
+      ['Maria Oliveira', 'head'], ['João Silva', 'pm'], ['Ana Souza', 'po'], ['Pedro Lima', 'sm'], ['Lucas Melo', 'consultor-funcional'],
+      ['Carlos Reis', 'abap-dev'], ['Lia Prado', 'abap-dev'], ['André Luz', 'arquiteto'], ['Julia Alves', 'qa'], ['Bia Costa', 'ux'],
+      ['Rui Dias', 'analista-suporte'], ['Célia Nunes', 'pessoa-chave']]],
+    ['exemplo-1', 'Squad Integrações', 'Conectar o produto aos sistemas dos clientes.', [
+      ['Maria Oliveira', 'head'], ['Ana Souza', 'po'], ['Carlos Reis', 'abap-dev'], ['Davi Rocha', 'qa']]],
+    ['exemplo-2', 'Squad Portal', '', [['Nina Farias', 'head'], ['Otto Ramos', 'pm'], ['Carlos Reis', 'arquiteto'], ['Bia Costa', 'ux']]],
+  ];
+  const nomes = [...new Set(equipe.flatMap(([, , , l]) => l.map(([n]) => n)))];
+  return {
+    pessoas: nomes.map((nome, i) => ({ id: `exemplo-pessoa-${i + 1}`, nome })),
+    squads: equipe.map(([areaId, nome, descricao, l], i) => ({
+      id: `exemplo-squad-${i + 1}`, areaId, nome, descricao,
+      integrantes: l.map(([n, papel]) => ({ pessoaId: `exemplo-pessoa-${nomes.indexOf(n) + 1}`, papel })),
+    })),
+  };
+}
 
 /** Dados fictícios para conhecer a ferramenta. Nunca se misturam com os reais. */
 export function diagnosticoExemplo(): Diagnostico {
@@ -60,5 +81,5 @@ export function diagnosticoExemplo(): Diagnostico {
     };
     return a;
   });
-  return { versao: 1, areas, acoes: {} };
+  return { versao: 1, areas, acoes: {}, ...squadsExemplo() };
 }

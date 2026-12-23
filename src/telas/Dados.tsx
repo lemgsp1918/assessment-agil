@@ -4,12 +4,13 @@ import { useEstado } from '../estado';
 import { exportarBackup, exportarExcel } from '../exportar';
 import { confirmadas, progresso } from '../logica';
 import { lerDiagnostico, novoDiagnostico, novoId } from '../modelo';
+import { importarSquads } from '../squads';
 import type { Area, Diagnostico } from '../tipos';
 import { totalDimensoes } from './graficos';
 
 const NOVA = '+';
 const IGNORAR = '';
-const preenchida = (a: Area) => progresso(a) > 0 || !!a.head.trim() || !!a.produtos.trim() || !!a.contexto.trim()
+const preenchida = (d: Diagnostico, a: Area) => d.squads.some((s) => s.areaId === a.id) || progresso(a) > 0 || !!a.head.trim() || !!a.produtos.trim() || !!a.contexto.trim()
   || Object.keys(a.inventario).length > 0 || Object.keys(a.avaliacoes).length > 0 || a.sintese.dores.some((x) => x.trim());
 const resumo = (a: Area) => `${a.head || 'sem head'}, ${Math.round(progresso(a) * 100)}% respondido, ${confirmadas(a)} de ${totalDimensoes} notas`;
 
@@ -53,32 +54,33 @@ export function Dados() {
 
 function Importar({ backup, aoCancelar, aoConcluir }: { backup: Diagnostico; aoCancelar: () => void; aoConcluir: (n: number) => void }) {
   const { dados, mudar } = useEstado();
-  const vindas = backup.areas.filter(preenchida);
+  const vindas = backup.areas.filter((a) => preenchida(backup, a));
   const [destino, setDestino] = useState<Record<string, string>>(() => {
     // Sugere o mesmo produto só quando o destino está vazio; substituir é sempre escolha de quem importa.
     const usados = new Set<string>();
     return Object.fromEntries(vindas.map((a) => {
-      const igual = dados.areas.find((x) => !usados.has(x.id) && !preenchida(x) && (x.id === a.id || x.nome.trim().toLowerCase() === a.nome.trim().toLowerCase()));
+      const igual = dados.areas.find((x) => !usados.has(x.id) && !preenchida(dados, x) && (x.id === a.id || x.nome.trim().toLowerCase() === a.nome.trim().toLowerCase()));
       if (igual) usados.add(igual.id);
       return [a.id, igual?.id ?? NOVA];
     }));
   });
   const escolhidos = Object.values(destino).filter((x) => x !== IGNORAR && x !== NOVA);
   const repetido = new Set(escolhidos).size !== escolhidos.length;
-  const substituidas = dados.areas.filter((a) => escolhidos.includes(a.id) && preenchida(a));
+  const substituidas = dados.areas.filter((a) => escolhidos.includes(a.id) && preenchida(dados, a));
   const total = Object.values(destino).filter((x) => x !== IGNORAR).length;
   const importar = () => {
     mudar((d) => {
       const areas = [...d.areas];
+      const ids: Record<string, string> = {};
       for (const a of vindas) {
         const para = destino[a.id];
-        if (para === NOVA) areas.push({ ...a, id: novoId() });
+        if (para === NOVA) { ids[a.id] = novoId(); areas.push({ ...a, id: ids[a.id] }); }
         else if (para !== IGNORAR) {
           const i = areas.findIndex((x) => x.id === para);
-          if (i >= 0) areas[i] = { ...a, id: para };
+          if (i >= 0) { ids[a.id] = para; areas[i] = { ...a, id: para }; }
         }
       }
-      return { ...d, areas, acoes: { ...backup.acoes, ...d.acoes } };
+      return importarSquads({ ...d, areas, acoes: { ...backup.acoes, ...d.acoes } }, backup, ids);
     });
     aoConcluir(total);
   };
@@ -90,7 +92,7 @@ function Importar({ backup, aoCancelar, aoConcluir }: { backup: Diagnostico; aoC
         <label className="campo" key={a.id}><span>{a.nome}</span><small>{resumo(a)}</small>
           <select value={destino[a.id]} onChange={(e) => setDestino({ ...destino, [a.id]: e.target.value })}>
             <option value={NOVA}>Criar um produto novo</option>
-            {dados.areas.map((x) => <option key={x.id} value={x.id}>{preenchida(x) ? 'Substituir' : 'Preencher'} {x.nome || 'produto sem nome'}</option>)}
+            {dados.areas.map((x) => <option key={x.id} value={x.id}>{preenchida(dados, x) ? 'Substituir' : 'Preencher'} {x.nome || 'produto sem nome'}</option>)}
             <option value={IGNORAR}>Não importar</option>
           </select></label>))}
       {repetido && <p className="aviso ruim" role="alert">Dois produtos do arquivo estão indo para o mesmo destino.</p>}

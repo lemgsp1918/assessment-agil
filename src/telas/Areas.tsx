@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { Barra, Campo, Confirmar, data, diaLocal, SeloStatus } from '../componentes';
 import { useEstado } from '../estado';
 import { confirmadas, progresso } from '../logica';
-import { novaArea } from '../modelo';
+import { ajustarSquads, novaArea } from '../modelo';
 import { STATUS, type Area, type Status } from '../tipos';
 import { totalDimensoes } from './graficos';
 
@@ -60,8 +60,8 @@ export function Cadastro({ area }: { area: Area }) {
         {!head && <button className="bt perigo" onClick={() => setExcluir(true)}>Excluir produto</button>}
       </div>
       <Confirmar titulo={`Excluir ${area.nome || 'este produto'}?`} acao="Excluir produto" aberta={excluir} aoFechar={() => setExcluir(false)}
-        texto="Respostas, notas e síntese deste produto serão apagadas. Não é possível desfazer."
-        aoConfirmar={() => { mudar((d) => ({ ...d, areas: d.areas.filter((a) => a.id !== area.id) })); location.hash = '#/areas'; }} />
+        texto="Respostas, notas, síntese e squads deste produto serão apagadas. Não é possível desfazer."
+        aoConfirmar={() => { mudar((d) => ajustarSquads({ ...d, areas: d.areas.filter((a) => a.id !== area.id) })); location.hash = '#/areas'; }} />
     </div>
     {servidor && !head && <AcessoDoHead key={area.id} area={area} />}
     </>

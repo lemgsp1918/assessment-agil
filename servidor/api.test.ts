@@ -124,6 +124,7 @@ describe('gravação', () => {
     const alvo: Diagnostico = lerDiagnostico(JSON.parse(JSON.stringify({ ...diagnosticoExemplo(), acoes: { discovery: 'x' } })));
     // metade substitui áreas existentes, metade é criada
     alvo.areas.slice(0, 4).forEach((a, i) => { a.id = `area-${i + 1}`; });
+    alvo.squads.forEach((s) => { s.areaId = s.areaId.replace('exemplo-', 'area-'); });
     const r = await gravar(c, ...diferencas(base, alvo));
     expect(r.status).toBe(200);
     const veio = lerDiagnostico(r.corpo.dados);
@@ -143,5 +144,63 @@ describe('gravação', () => {
     const r = await gravar(c, campo('area-3', ['head'], 'x'), campo('area-4', ['head'], 'y'));
     expect(r.corpo.dados.areas).toHaveLength(7);
     expect(r.corpo.dados.areas[2].head).toBe('y');
+  });
+});
+
+describe('squads', () => {
+  const pessoa = (id: string, nome: string): Op => ({ t: 'pessoa', pessoa: { id, nome } });
+  const squad = (id: string, areaId: string, ...integrantes: [string, string][]) =>
+    ({ t: 'criarSquad', squad: { id, areaId, nome: `Squad ${id}`, descricao: '', integrantes: integrantes.map(([pessoaId, papel]) => ({ pessoaId, papel })) } });
+  const dados = async (cookie: string) => (await chamar('estado', { cookie })).corpo.dados as Diagnostico;
+  async function duasSquads() {
+    const c = await coord();
+    const r = await gravar(c, pessoa('p1', 'Carlos Reis'), pessoa('p2', 'Carlos Reis'), pessoa('p3', 'SIGILO'),
+      squad('s1', 'area-1', ['p1', 'abap-dev'], ['p2', 'qa']), squad('s2', 'area-2', ['p1', 'arquiteto'], ['p3', 'head']));
+    expect(r.status).toBe(200);
+    return c;
+  }
+
+  it('grava vínculos, distingue homônimos e aceita reenvio', async () => {
+    const c = await duasSquads();
+    await gravar(c, pessoa('p1', 'Outro nome'), squad('s1', 'area-1', ['p1', 'abap-dev'], ['p2', 'qa']));
+    const d = await dados(c);
+    expect(d.squads.map((s) => [s.id, s.areaId, s.integrantes.length])).toEqual([['s1', 'area-1', 2], ['s2', 'area-2', 2]]);
+    expect(d.pessoas.filter((p) => p.nome === 'Carlos Reis').map((p) => p.id).sort()).toEqual(['p1', 'p2']);
+  });
+  it('edita, exclui e retira do cadastro quem ficou sem squad', async () => {
+    const c = await duasSquads();
+    await gravar(c, { t: 'campoSquad', id: 's1', campo: 'nome', valor: 'Nova' }, { t: 'campoSquad', id: 's1', campo: 'integrantes', valor: [{ pessoaId: 'p1', papel: 'po' }] },
+      { t: 'renomearPessoa', id: 'p1', nome: 'Carlos R.' });
+    let d = await dados(c);
+    expect(d.squads[0]).toMatchObject({ nome: 'Nova', integrantes: [{ pessoaId: 'p1', papel: 'po' }] });
+    expect(d.pessoas.map((p) => p.nome).sort()).toEqual(['Carlos R.', 'SIGILO']);
+    await gravar(c, { t: 'excluir', id: 'area-2' });
+    d = await dados(c);
+    expect([d.squads.length, d.pessoas.length]).toEqual([1, 1]);
+    // squad excluída por outra pessoa não volta com uma edição atrasada
+    await gravar(c, { t: 'excluirSquad', id: 's1' }, { t: 'campoSquad', id: 's1', campo: 'nome', valor: 'x' });
+    d = await dados(c);
+    expect([d.squads, d.pessoas]).toEqual([[], []]);
+  });
+  it('recusa nome vazio, pessoa desconhecida e troca de produto', async () => {
+    const c = await duasSquads();
+    for (const op of [pessoa('p9', ' '), squad('s9', 'area-1', ['nao-existe', 'qa']), squad('s1', 'area-2'),
+      { t: 'campoSquad', id: 's1', campo: 'nome', valor: ' ' }, { t: 'campoSquad', id: 's1', campo: 'area_id', valor: 'area-2' }]) {
+      expect((await gravar(c, op)).status).toBe(400);
+    }
+  });
+  it('o head vê e altera só as squads do próprio produto', async () => {
+    const c = await duasSquads();
+    const h = await head(c, 'area-1');
+    const d = await dados(h.cookie);
+    expect(d.squads.map((s) => s.id)).toEqual(['s1']);
+    expect(d.pessoas.map((p) => p.id).sort()).toEqual(['p1', 'p2']);
+    expect((await gravar(h.cookie, pessoa('p4', 'Ana'), squad('s3', 'area-1', ['p4', 'po'], ['p1', 'qa']))).status).toBe(200);
+    for (const op of [squad('s4', 'area-2'), squad('s4', 'area-1', ['p3', 'qa']), pessoa('p3', 'tentativa'), { t: 'excluirSquad', id: 's2' },
+      { t: 'campoSquad', id: 's2', campo: 'nome', valor: 'x' }, { t: 'renomearPessoa', id: 'p1', nome: 'x' }]) {
+      const r = await gravar(h.cookie, op);
+      expect(r.status).toBe(403);
+      expect(JSON.stringify(r.corpo)).not.toContain('SIGILO');
+    }
   });
 });

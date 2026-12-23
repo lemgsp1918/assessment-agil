@@ -1,6 +1,7 @@
 import { ARTEFATOS, ATIVIDADES_RACI, DIMENSOES, PAPEIS_PADRAO, PERGUNTAS } from './roteiro';
 import {
-  STATUS, VALORES_RACI, type Area, type Avaliacao, type Diagnostico, type ItemInventario, type Resposta, type ValorRaci,
+  PAPEIS_SQUAD, STATUS, VALORES_RACI, type Area, type Avaliacao, type Diagnostico, type Integrante, type ItemInventario, type Pessoa,
+  type Resposta, type Squad, type ValorRaci,
 } from './tipos';
 
 export const RESPOSTA_VAZIA: Resposta = { resposta: '', observacao: '', retomar: false };
@@ -21,7 +22,7 @@ export function novaArea(nome: string): Area {
 }
 
 export const novoDiagnostico = (): Diagnostico => ({
-  versao: 1, acoes: {}, areas: Array.from({ length: 8 }, (_, i) => novaArea(`Produto ${i + 1}`)),
+  versao: 1, acoes: {}, squads: [], pessoas: [], areas: Array.from({ length: 8 }, (_, i) => novaArea(`Produto ${i + 1}`)),
 });
 
 type Obj = Record<string, unknown>;
@@ -88,6 +89,48 @@ export function lerArea(x: unknown, nomePadrao = 'Produto'): Area {
   };
 }
 
+export const LIMITE_NOME = 200;
+export const LIMITE_DESCRICAO = 5_000;
+export const LIMITE_INTEGRANTES = 200;
+
+export function lerPessoa(x: unknown): Pessoa {
+  const p = obj(x);
+  return { id: txt(p.id), nome: txt(p.nome).trim().slice(0, LIMITE_NOME) };
+}
+
+/** Descarta papéis desconhecidos e vínculos repetidos (mesma pessoa no mesmo papel). */
+export function lerIntegrantes(x: unknown): Integrante[] {
+  const vistos = new Set<string>();
+  return lista(x).map(obj).flatMap((i) => {
+    const papel = PAPEIS_SQUAD.find((p) => p.id === i.papel)?.id;
+    const pessoaId = txt(i.pessoaId);
+    const chave = `${pessoaId} ${papel}`;
+    if (!papel || !pessoaId || vistos.has(chave)) return [];
+    vistos.add(chave);
+    return [{ pessoaId, papel }];
+  });
+}
+
+export function lerSquad(x: unknown): Squad {
+  const s = obj(x);
+  return {
+    id: txt(s.id), areaId: txt(s.areaId), nome: txt(s.nome).trim().slice(0, LIMITE_NOME), descricao: txt(s.descricao).slice(0, LIMITE_DESCRICAO),
+    integrantes: lerIntegrantes(s.integrantes),
+  };
+}
+
+/** Mantém os vínculos coerentes: sem squad de produto excluído, vínculo sem pessoa ou pessoa sem squad. */
+export function ajustarSquads(d: Diagnostico): Diagnostico {
+  const areas = new Set(d.areas.map((a) => a.id));
+  const existe = new Set(d.pessoas.map((p) => p.id));
+  const squads = d.squads.filter((s) => areas.has(s.areaId))
+    .map((s) => (s.integrantes.every((i) => existe.has(i.pessoaId)) ? s : { ...s, integrantes: s.integrantes.filter((i) => existe.has(i.pessoaId)) }));
+  const usadas = new Set(squads.flatMap((s) => s.integrantes.map((i) => i.pessoaId)));
+  return { ...d, squads, pessoas: d.pessoas.filter((p) => usadas.has(p.id)) };
+}
+
+const semRepetir = <T extends { id: string }>(l: T[]) => [...new Map(l.map((x) => [x.id, x])).values()];
+
 /**
  * Lê dados salvos ou importados.
  * Lança erro quando o arquivo não é um diagnóstico.
@@ -104,5 +147,9 @@ export function lerDiagnostico(bruto: unknown): Diagnostico {
   });
   const acoes: Record<string, string> = {};
   for (const { id } of DIMENSOES) if (typeof obj(d.acoes)[id] === 'string') acoes[id] = txt(obj(d.acoes)[id]);
-  return { versao: 1, areas, acoes };
+  return ajustarSquads({
+    versao: 1, areas, acoes,
+    squads: semRepetir(lista(d.squads).map(lerSquad).filter((s) => s.id && s.nome)),
+    pessoas: semRepetir(lista(d.pessoas).map(lerPessoa).filter((p) => p.id && p.nome)),
+  });
 }

@@ -10,6 +10,7 @@ import { Dados } from './telas/Dados';
 import { Entrevista } from './telas/Entrevista';
 import { Painel } from './telas/Painel';
 import { Relatorio } from './telas/Relatorio';
+import { Squads } from './telas/Squads';
 import { ProvedorServidor } from './servidor';
 
 const COMPARTILHADO = import.meta.env.VITE_COMPARTILHADO === 'sim';
@@ -21,8 +22,8 @@ function Tela({ rota }: { rota: string[] }) {
   const head = papel === 'head';
   // O head só tem o próprio produto: qualquer outro endereço leva à entrevista dele.
   const minha = head ? dados.areas[0] : undefined;
-  const dentro = rota[0] === 'areas' && rota[1] === minha?.id && ['entrevista', 'cadastro'].includes(rota[2]);
-  const [secao, id, aba = 'cadastro', item] = minha && !dentro ? ['areas', minha.id, 'entrevista'] : rota;
+  const dentro = rota[0] === 'areas' && rota[1] === minha?.id && ['entrevista', 'cadastro', 'squads'].includes(rota[2]);
+  const [secao, id, aba = 'cadastro', item, acao] = minha && !dentro ? ['areas', minha.id, 'entrevista'] : rota;
   if (!secao) return <Painel />;
   if (secao === 'consolidacao') return <Consolidacao />;
   if (secao === 'relatorio') return <Relatorio />;
@@ -30,7 +31,7 @@ function Tela({ rota }: { rota: string[] }) {
   if (secao === 'areas' && !id) return <Areas />;
   const area = secao === 'areas' ? dados.areas.find((a) => a.id === id) : undefined;
   if (!area) return <div className="vazio"><h1>Página não encontrada</h1><a href="#/">Ir para o painel</a></div>;
-  const abas = [['entrevista', 'Entrevista', `/${area.ultimoPasso}`], ['avaliacao', 'Avaliação', ''], ['cadastro', 'Cadastro', '']]
+  const abas = [['entrevista', 'Entrevista', `/${area.ultimoPasso}`], ['avaliacao', 'Avaliação', ''], ['cadastro', 'Cadastro', ''], ['squads', 'Squads', '']]
     .filter(([k]) => !head || k !== 'avaliacao');
   return (
     <>
@@ -39,7 +40,8 @@ function Tela({ rota }: { rota: string[] }) {
         <nav className="abas" aria-label="Seções do produto">{abas.map(([k, n, s]) => <a key={k} href={`#/areas/${area.id}/${k}${s}`} aria-current={aba === k ? 'page' : undefined}>{n}</a>)}</nav>
       </div>
       {aba === 'entrevista' ? <Entrevista key={area.id + item} area={area} passo={item ?? area.ultimoPasso} />
-        : aba === 'avaliacao' ? <Avaliacao area={area} dimensao={item} /> : <Cadastro area={area} />}
+        : aba === 'avaliacao' ? <Avaliacao area={area} dimensao={item} />
+          : aba === 'squads' ? <Squads area={area} item={item} acao={acao} /> : <Cadastro area={area} />}
     </>
   );
 }

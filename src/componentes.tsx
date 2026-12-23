@@ -60,7 +60,9 @@ export function useDica() {
       setD({ x: Math.min(Math.max(r.left + r.width / 2, 150), innerWidth - 150), y: abaixo ? r.bottom + 6 : r.top - 6, abaixo, conteudo });
     };
     const fechar = () => setD(null);
-    return { onMouseEnter: abrir, onMouseLeave: fechar, onFocus: abrir, onBlur: fechar };
+    // Com o mouse, o foco devolvido por uma janela que fechou não deve reabrir a dica.
+    const focar = (e: FocusEvent) => { if (e.currentTarget.matches(':focus-visible')) abrir(e); };
+    return { onMouseEnter: abrir, onMouseLeave: fechar, onFocus: focar, onBlur: fechar };
   };
   const dica = d && <div className={`dica ${d.abaixo ? 'abaixo' : ''}`} role="tooltip" style={{ left: d.x, top: d.y }}>{d.conteudo}</div>;
   return { mostrar, dica };
