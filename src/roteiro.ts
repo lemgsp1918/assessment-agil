@@ -456,7 +456,7 @@ export const ACAO_SUGERIDA: Record<string, string> = {
   "ferramentas": "Definir tipos de item e estados comuns e automatizar os relatórios manuais.",
   "artefatos": "Publicar um conjunto mínimo de modelos, com dono e local definidos para cada artefato.",
   "metricas": "Definir um conjunto pequeno de indicadores comuns, com fonte automática.",
-  "governanca": "Criar um calendário comum de rituais e um registro de decisões entre as áreas."
+  "governanca": "Criar um calendário comum de rituais e um registro de decisões entre os produtos."
 };
 
 export const PERGUNTAS = BLOCOS.flatMap((b) => b.perguntas.map((p, i) => ({ ...p, bloco: b.numero, ordem: i + 1 })));

@@ -1,6 +1,6 @@
 # assessment-agil
 
-Diagnóstico de maturidade de **Product Operations**: apoia as entrevistas com os heads das 8 áreas de produto, a avaliação das 12 dimensões do roteiro e a consolidação dos resultados.
+Diagnóstico de maturidade de **Product Operations**: apoia as entrevistas com os heads dos 8 produtos, a avaliação das 12 dimensões do roteiro e a consolidação dos resultados.
 
 ## Como usar
 
@@ -16,10 +16,10 @@ npm run build          # gera a pasta dist/
 
 Em `dev:servidor`, a senha local é `senha-local-de-teste` e os dados somem ao parar.
 
-1. **Áreas:** preencha nome, head, produtos e contexto.
+1. **Produtos:** preencha nome, head, produtos e contexto.
 2. **Entrevista:** siga os 6 blocos. As respostas são salvas enquanto você digita, e "Retomar" volta ao bloco em que parou.
 3. **Avaliação:** dê a nota de cada dimensão com evidências e justificativa.
-4. **Consolidação** e **Painel:** compare as áreas e exporte em Excel ou PDF.
+4. **Consolidação** e **Painel:** compare os produtos e exporte em Excel ou PDF.
 
 Para conhecer a ferramenta, use **Dados > Ver com dados de exemplo**. O exemplo fica separado dos dados reais.
 
@@ -30,7 +30,7 @@ A versão compartilhada usa Netlify Functions e Netlify Database (Postgres). O b
 1. No Netlify, crie um projeto **novo** a partir deste repositório. O `netlify.toml` já traz o comando e a pasta.
 2. Antes do primeiro deploy, crie a variável de ambiente `SENHA_COORDENACAO` com uma senha longa e aleatória (mínimo de 16 caracteres). Ela nunca deve ir para o repositório.
 3. Faça o deploy. O banco é criado e as migrações de `netlify/database/migrations` são aplicadas nessa hora.
-4. Entre com a senha e, no **Cadastro** de cada área, gere o link do head.
+4. Entre com a senha e, no **Cadastro** de cada produto, gere o link do head.
 
 Trocar a senha não encerra as sessões da coordenação já abertas, que duram até 7 dias.
 
@@ -45,14 +45,14 @@ A primeira versão foi publicada no GitHub Pages e salva só no navegador. Ela n
 | | Coordenação | Head |
 |---|---|---|
 | Entrada | Senha | Link pessoal, sem senha |
-| Áreas | Todas | Só a própria |
+| Produtos | Todos | Só o próprio |
 | Respostas, RACI, inventário e síntese | Vê e edita | Vê e edita |
 | Observações, notas e avaliação | Vê e edita | Não vê |
 | Consolidação, painel e ações | Vê e edita | Não vê |
 
-As permissões são aplicadas no servidor. Quem tiver o link do head entra na área; se ele vazar, gere outro ou revogue no Cadastro. O banco guarda só o hash dos links e das sessões.
+As permissões são aplicadas no servidor. Quem tiver o link do head entra no produto; se ele vazar, gere outro ou revogue no Cadastro. O banco guarda só o hash dos links e das sessões.
 
-As alterações são enviadas por campo. Duas pessoas podem preencher campos diferentes da mesma área; no mesmo campo, vale a última gravação. Sem conexão, o que foi digitado fica no navegador e é enviado quando a rede volta.
+As alterações são enviadas por campo. Duas pessoas podem preencher campos diferentes do mesmo produto; no mesmo campo, vale a última gravação. Sem conexão, o que foi digitado fica no navegador e é enviado quando a rede volta.
 
 ## Organização do código
 

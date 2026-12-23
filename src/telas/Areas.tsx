@@ -9,16 +9,16 @@ import { totalDimensoes } from './graficos';
 export function Areas() {
   const { dados, mudar } = useEstado();
   const criar = () => {
-    const a = novaArea(`Área ${dados.areas.length + 1}`);
+    const a = novaArea(`Produto ${dados.areas.length + 1}`);
     mudar((d) => ({ ...d, areas: [...d.areas, a] }));
     location.hash = `#/areas/${a.id}/cadastro`;
   };
   return (
     <>
-      <div className="topo"><h1>Áreas</h1><button className="bt" onClick={criar}>Adicionar área</button></div>
+      <div className="topo"><h1>Produtos</h1><button className="bt" onClick={criar}>Adicionar produto</button></div>
       <div className="cartao rola">
         <table className="lista">
-          <thead><tr><th>Área</th><th>Head</th><th>Status</th><th>Entrevista</th><th>Respondido</th><th>Notas</th><th /></tr></thead>
+          <thead><tr><th>Produto</th><th>Head</th><th>Status</th><th>Entrevista</th><th>Respondido</th><th>Notas</th><th /></tr></thead>
           <tbody>{dados.areas.map((a) => (
             <tr key={a.id}>
               <td><a href={`#/areas/${a.id}/cadastro`}><b>{a.nome}</b></a></td>
@@ -32,7 +32,7 @@ export function Areas() {
             </tr>))}</tbody>
         </table>
       </div>
-      {!dados.areas.length && <p className="vazio">Nenhuma área cadastrada. Adicione a primeira para começar.</p>}
+      {!dados.areas.length && <p className="vazio">Nenhum produto cadastrado. Adicione o primeiro para começar.</p>}
     </>
   );
 }
@@ -46,7 +46,7 @@ export function Cadastro({ area }: { area: Area }) {
     <>
     <div className="cartao estreito">
       <div className="duas">
-        <Campo rotulo="Nome da área"><input disabled={head} value={area.nome} onChange={(e) => set({ nome: e.target.value })} /></Campo>
+        <Campo rotulo="Nome do produto"><input disabled={head} value={area.nome} onChange={(e) => set({ nome: e.target.value })} /></Campo>
         <Campo rotulo="Nome do head"><input value={area.head} onChange={(e) => set({ head: e.target.value })} /></Campo>
         {!head && <><Campo rotulo="Status da entrevista">
           <select value={area.status} onChange={(e) => set({ status: e.target.value as Status })}>{STATUS.map((s) => <option key={s.id} value={s.id}>{s.nome}</option>)}</select>
@@ -54,13 +54,13 @@ export function Cadastro({ area }: { area: Area }) {
         <Campo rotulo="Data da entrevista"><input type="date" value={area.data} onChange={(e) => set({ data: e.target.value })} /></Campo></>}
       </div>
       <Campo rotulo="Produtos"><textarea rows={3} value={area.produtos} onChange={(e) => set({ produtos: e.target.value })} /></Campo>
-      <Campo rotulo="Contexto da área"><textarea rows={4} value={area.contexto} onChange={(e) => set({ contexto: e.target.value })} /></Campo>
+      <Campo rotulo="Contexto do produto"><textarea rows={4} value={area.contexto} onChange={(e) => set({ contexto: e.target.value })} /></Campo>
       <div className="acoes">
         <a className="bt pri" href={`#/areas/${area.id}/entrevista/${area.ultimoPasso}`}>Ir para a entrevista</a>
-        {!head && <button className="bt perigo" onClick={() => setExcluir(true)}>Excluir área</button>}
+        {!head && <button className="bt perigo" onClick={() => setExcluir(true)}>Excluir produto</button>}
       </div>
-      <Confirmar titulo={`Excluir ${area.nome || 'esta área'}?`} acao="Excluir área" aberta={excluir} aoFechar={() => setExcluir(false)}
-        texto="Respostas, notas e síntese desta área serão apagadas. Não é possível desfazer."
+      <Confirmar titulo={`Excluir ${area.nome || 'este produto'}?`} acao="Excluir produto" aberta={excluir} aoFechar={() => setExcluir(false)}
+        texto="Respostas, notas e síntese deste produto serão apagadas. Não é possível desfazer."
         aoConfirmar={() => { mudar((d) => ({ ...d, areas: d.areas.filter((a) => a.id !== area.id) })); location.hash = '#/areas'; }} />
     </div>
     {servidor && !head && <AcessoDoHead key={area.id} area={area} />}
@@ -87,9 +87,9 @@ function AcessoDoHead({ area }: { area: Area }) {
   return (
     <section className="cartao estreito">
       <h2>Acesso do head</h2>
-      <p>O head entra por um link pessoal e vê só esta área: entrevista, RACI, inventário e síntese. Notas, avaliações e observações ficam com a coordenação.</p>
+      <p>O head entra por um link pessoal e vê só este produto: entrevista, RACI, inventário e síntese. Notas, avaliações e observações ficam com a coordenação.</p>
       {ativo ? <p className="ajuda">Link ativo desde {diaLocal(ativo.criadoEm)}. {ativo.ultimoUso ? `Último acesso em ${diaLocal(ativo.ultimoUso)}.` : 'Ainda não foi usado.'}</p> : <p className="ajuda">Nenhum link ativo.</p>}
-      {link && <><Campo rotulo="Link pessoal" ajuda="Copie agora: por segurança, ele não aparece de novo. Envie só para o head, pois quem tiver o link entra na área."><input readOnly value={link} onFocus={(e) => e.target.select()} /></Campo></>}
+      {link && <><Campo rotulo="Link pessoal" ajuda="Copie agora: por segurança, ele não aparece de novo. Envie só para o head, pois quem tiver o link entra no produto."><input readOnly value={link} onFocus={(e) => e.target.select()} /></Campo></>}
       {msg && <p role="status">{msg}</p>}
       <div className="acoes">
         {link && <button className="bt pri" onClick={copiar}>Copiar link</button>}

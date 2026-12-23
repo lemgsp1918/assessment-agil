@@ -38,7 +38,7 @@ interface Contexto {
   /** Presente quando os dados vêm do banco compartilhado. */
   servidor?: {
     acessos: Record<string, Acesso>;
-    /** Devolve o link pessoal da área; o anterior deixa de valer. */
+    /** Devolve o link pessoal do produto; o anterior deixa de valer. */
     gerarAcesso: (area: string) => Promise<string>;
     revogarAcesso: (area: string) => Promise<void>;
     sair: () => Promise<void>;

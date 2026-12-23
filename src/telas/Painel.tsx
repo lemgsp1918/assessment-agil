@@ -8,7 +8,7 @@ import type { Diagnostico } from '../tipos';
 import { Perfil, totalDimensoes } from './graficos';
 
 export const NOME_OPORTUNIDADE: Record<TipoOportunidade, string> = {
-  replicar: 'Replicar prática interna', padronizar: 'Criar padrão comum', nivelar: 'Nivelar as áreas',
+  replicar: 'Replicar prática interna', padronizar: 'Criar padrão comum', nivelar: 'Nivelar os produtos',
 };
 
 export function Andamento({ dados }: { dados: Diagnostico }) {
@@ -31,7 +31,7 @@ export function Andamento({ dados }: { dados: Diagnostico }) {
 export function ListaOportunidades({ dados, limite }: { dados: Diagnostico; limite?: number }) {
   const ops = oportunidades(dados);
   if (!ops.length) {
-    return <p className="vazio">Nenhuma oportunidade identificada ainda. Elas aparecem quando pelo menos {REGRAS.minimoAreas} áreas têm nota na mesma dimensão.</p>;
+    return <p className="vazio">Nenhuma oportunidade identificada ainda. Elas aparecem quando pelo menos {REGRAS.minimoAreas} produtos têm nota na mesma dimensão.</p>;
   }
   return (
     <ol className="oportunidades">
@@ -39,7 +39,7 @@ export function ListaOportunidades({ dados, limite }: { dados: Diagnostico; limi
         <li key={o.id}>
           <div><b>{o.nome}</b><span className={`tipo tipo-${o.oportunidade}`}>{NOME_OPORTUNIDADE[o.oportunidade!]}</span></div>
           <p>{o.acao}</p>
-          <small>{o.baixas.length} de {o.notas.length} áreas com nota até {REGRAS.notaLacuna}; média {formatar(o.media)}.
+          <small>{o.baixas.length} de {o.notas.length} produtos com nota até {REGRAS.notaLacuna}; média {formatar(o.media)}.
             {o.referencias.length > 0 && <> Referência: {nomes(o.referencias)}.</>}</small>
         </li>
       ))}
@@ -86,12 +86,12 @@ export function Painel() {
       {avaliadas === 0 ? (
         <section className="cartao vazio">
           <h2>Os resultados aparecem depois da primeira avaliação</h2>
-          <p>Comece cadastrando as áreas e abrindo uma entrevista. Se quiser conhecer a ferramenta antes, veja com dados fictícios: eles ficam separados dos seus.</p>
-          <div className="acoes"><a className="bt pri" href="#/areas">Cadastrar áreas</a>{!exemplo && <button className="bt" onClick={() => usarExemplo(true)}>Ver com dados de exemplo</button>}</div>
+          <p>Comece cadastrando os produtos e abrindo uma entrevista. Se quiser conhecer a ferramenta antes, veja com dados fictícios: eles ficam separados dos seus.</p>
+          <div className="acoes"><a className="bt pri" href="#/areas">Cadastrar produtos</a>{!exemplo && <button className="bt" onClick={() => usarExemplo(true)}>Ver com dados de exemplo</button>}</div>
         </section>
       ) : (
         <>
-          {avaliadas < dados.areas.length && <p className="aviso">Leitura preliminar: {avaliadas} de {dados.areas.length} áreas têm notas.</p>}
+          {avaliadas < dados.areas.length && <p className="aviso">Leitura preliminar: {avaliadas} de {dados.areas.length} produtos têm notas.</p>}
           <section className="cartao"><h2>Perfil de maturidade</h2><Perfil dados={dados} /></section>
           <section className="cartao">
             <div className="topo"><h2>Onde Product Operations pode atuar</h2><a href="#/consolidacao">Ver consolidação completa</a></div>

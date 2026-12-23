@@ -104,7 +104,7 @@ export function oportunidades(d: Diagnostico) {
     .map((r) => ({ ...r, acao: d.acoes[r.id] ?? ACAO_SUGERIDA[r.id] ?? '' }));
 }
 
-/** Artefatos registrados como inexistentes ou parciais em ao menos uma área. */
+/** Artefatos registrados como inexistentes ou parciais em ao menos um produto. */
 export function lacunasArtefatos(d: Diagnostico) {
   return ARTEFATOS.map(({ id, nome }) => {
     const reg = d.areas.filter((a) => a.inventario[id]?.existe);

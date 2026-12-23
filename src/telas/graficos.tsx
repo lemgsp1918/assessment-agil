@@ -30,7 +30,7 @@ export function Perfil({ dados }: { dados: Diagnostico }) {
         ))}
       </div>
       {dica}
-      <p className="legenda"><i className="ponto" /> uma área <em className="marca" /> média das áreas avaliadas</p>
+      <p className="legenda"><i className="ponto" /> um produto <em className="marca" /> média dos produtos avaliados</p>
     </div>
   );
 }
@@ -64,7 +64,7 @@ export function MapaDeCalor({ dados, ligar = true }: { dados: Diagnostico; ligar
               </tr>
             ))}
           </tbody>
-          <tfoot><tr><th scope="row">Média da área</th>
+          <tfoot><tr><th scope="row">Média do produto</th>
             {dados.areas.map((a) => <td key={a.id}><b className="num">{formatar(media(notasDaArea(a)))}</b></td>)}
             <td><b className="num">{formatar(media(dados.areas.flatMap(notasDaArea)))}</b></td></tr></tfoot>
         </table>
