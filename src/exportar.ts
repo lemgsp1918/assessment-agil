@@ -21,34 +21,34 @@ export function montarPlanilhas(d: Diagnostico) {
   const calor: SheetData = [
     ['Dimensão', ...d.areas.map((a) => a.nome), 'Média', 'Lacuna recorrente'].map(cab),
     ...resumo.map((r) => [cel(r.nome), ...d.areas.map((a) => nota(a.avaliacoes[r.id]?.nota ?? null)), cel(r.media), cel(r.recorrente ? 'Sim' : 'Não')]),
-    [cab('Média da área'), ...d.areas.map((a) => cel(media(notasDaArea(a)))), cel(media(d.areas.flatMap(notasDaArea))), null],
+    [cab('Média do produto'), ...d.areas.map((a) => cel(media(notasDaArea(a)))), cel(media(d.areas.flatMap(notasDaArea))), null],
   ];
   const l = (...w: number[]) => w.map((width) => ({ width }));
   return [
     { sheet: 'Mapa de calor', data: calor, columns: l(34, ...d.areas.map(() => 14), 10, 18) },
-    { sheet: 'Áreas', columns: l(22, 24, 34, 44, 16, 14, 14), data: tabela(['Área', 'Head', 'Produtos', 'Contexto', 'Status', 'Data', '% respondido'],
+    { sheet: 'Produtos', columns: l(22, 24, 34, 44, 16, 14, 14), data: tabela(['Produto', 'Head', 'Produtos', 'Contexto', 'Status', 'Data', '% respondido'],
       d.areas.map((a) => [a.nome, a.head, a.produtos, a.contexto, nomeStatus(a.status), a.data.split('-').reverse().join('/'), Math.round(progresso(a) * 100)])) },
-    { sheet: 'Avaliações', columns: l(22, 32, 8, 14, 50, 50, 50), data: tabela(['Área', 'Dimensão', 'Nota', 'Situação', 'Evidências', 'Justificativa', 'Revisões'],
+    { sheet: 'Avaliações', columns: l(22, 32, 8, 14, 50, 50, 50), data: tabela(['Produto', 'Dimensão', 'Nota', 'Situação', 'Evidências', 'Justificativa', 'Revisões'],
       d.areas.flatMap((a) => DIMENSOES.map((x) => {
         const v = a.avaliacoes[x.id];
         return [a.nome, x.nome, v?.nota, !v?.nota ? 'Sem nota' : v.confirmada ? 'Confirmada' : 'A confirmar', v?.evidencias, v?.justificativa,
           v?.historico.map((h) => `${h.de} para ${h.para} em ${diaLocal(h.em)}: ${h.motivo}`).join('\n')];
       }))) },
-    { sheet: 'Oportunidades', columns: l(32, 16, 10, 18, 40, 40, 60), data: tabela(['Dimensão', 'Tipo', 'Média', 'Áreas com lacuna', 'Quais', 'Referências', 'Ação'],
+    { sheet: 'Oportunidades', columns: l(32, 16, 10, 18, 40, 40, 60), data: tabela(['Dimensão', 'Tipo', 'Média', 'Produtos com lacuna', 'Quais', 'Referências', 'Ação'],
       oportunidades(d).map((o) => [o.nome, { replicar: 'Replicar', padronizar: 'Padronizar', nivelar: 'Nivelar' }[o.oportunidade!], o.media, o.baixas.length,
         o.baixas.map((a) => a.nome).join(', '), o.referencias.map((a) => a.nome).join(', '), o.acao])) },
-    { sheet: 'Síntese', columns: l(22, 24, 36, 36, 36, 40, 50), data: tabela(['Área', 'Head', 'Dor 1', 'Dor 2', 'Dor 3', 'Boa prática', 'Expectativas'],
+    { sheet: 'Síntese', columns: l(22, 24, 36, 36, 36, 40, 50), data: tabela(['Produto', 'Head', 'Dor 1', 'Dor 2', 'Dor 3', 'Boa prática', 'Expectativas'],
       d.areas.map((a) => [a.nome, a.head, ...a.sintese.dores, a.sintese.boaPratica, a.sintese.expectativas])) },
-    { sheet: 'Respostas', columns: l(22, 8, 60, 60, 40, 12), data: tabela(['Área', 'Nº', 'Pergunta', 'Resposta', 'Observação', 'Retomar'],
+    { sheet: 'Respostas', columns: l(22, 8, 60, 60, 40, 12), data: tabela(['Produto', 'Nº', 'Pergunta', 'Resposta', 'Observação', 'Retomar'],
       d.areas.flatMap((a) => PERGUNTAS.map((p) => {
         const r = a.respostas[p.id];
         return [a.nome, `${p.bloco}.${p.ordem}`, p.texto, r?.resposta, r?.observacao, r?.retomar ? 'Sim' : ''];
       }))) },
-    { sheet: 'RACI', columns: l(22, 28, 60, 36), data: tabela(['Área', 'Atividade', 'Papéis', 'Atenção'],
+    { sheet: 'RACI', columns: l(22, 28, 60, 36), data: tabela(['Produto', 'Atividade', 'Papéis', 'Atenção'],
       d.areas.flatMap((a) => ATIVIDADES_RACI.map((t) => [a.nome, t.nome,
         a.raci.papeis.filter((p) => a.raci.celulas[t.id]?.[p.id]).map((p) => `${p.nome}: ${a.raci.celulas[t.id][p.id]}`).join('; '),
         alertasRaci(a).filter((x) => x.atividade === t.nome).map((x) => x.problema).join('; ')]))) },
-    { sheet: 'Inventário', columns: l(22, 36, 10, 30, 22, 14, 40), data: tabela(['Área', 'Artefato', 'Existe?', 'Ferramenta / local', 'Dono', 'Atualizado?', 'Observação'],
+    { sheet: 'Inventário', columns: l(22, 36, 10, 30, 22, 14, 40), data: tabela(['Produto', 'Artefato', 'Existe?', 'Ferramenta / local', 'Dono', 'Atualizado?', 'Observação'],
       d.areas.flatMap((a) => ARTEFATOS.map((t) => {
         const v = a.inventario[t.id];
         return [a.nome, t.nome, { '': '', sim: 'Sim', parcial: 'Parcial', nao: 'Não' }[v?.existe ?? ''], v?.local, v?.dono, { '': '', sim: 'Sim', nao: 'Não' }[v?.atualizado ?? ''], v?.observacao];

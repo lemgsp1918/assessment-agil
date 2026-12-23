@@ -34,15 +34,15 @@ export function Dados() {
       <div className="duas">
         <section className="cartao"><h2>Exportar resultados</h2><p>Planilha com mapa de calor, avaliações, sínteses, respostas, RACI, inventário e oportunidades.</p>
           <div className="acoes"><button className="bt pri" onClick={excel}>Exportar Excel</button><a className="bt" href="#/relatorio">Relatório em PDF</a></div></section>
-        <section className="cartao"><h2>Backup</h2><p>Guarda tudo em um arquivo. Ao importar, você escolhe o destino de cada área, então dá para juntar arquivos de pessoas diferentes.</p>
+        <section className="cartao"><h2>Backup</h2><p>Guarda tudo em um arquivo. Ao importar, você escolhe o destino de cada produto, então dá para juntar arquivos de pessoas diferentes.</p>
           <div className="acoes"><button className="bt pri" onClick={() => exportarBackup(dados, exemplo)}>Baixar backup</button>
             {!exemplo && <label className="bt arquivo">Importar backup<input type="file" accept=".json,application/json" onChange={(e) => { void abrir(e.target.files?.[0]); e.target.value = ''; }} /></label>}</div></section>
-        <section className="cartao"><h2>Dados de exemplo</h2><p>{exemplo ? 'Você está vendo dados fictícios. Seus dados reais continuam guardados.' : 'Veja a ferramenta com áreas fictícias, sem alterar os seus dados.'}</p>
+        <section className="cartao"><h2>Dados de exemplo</h2><p>{exemplo ? 'Você está vendo dados fictícios. Seus dados reais continuam guardados.' : 'Veja a ferramenta com produtos fictícios, sem alterar os seus dados.'}</p>
           <button className="bt" onClick={() => usarExemplo(!exemplo)}>{exemplo ? 'Voltar aos meus dados' : 'Ver com dados de exemplo'}</button></section>
-        {!exemplo && !servidor && <section className="cartao"><h2>Recomeçar</h2><p>Apaga todas as áreas e volta às 8 áreas em branco.</p><button className="bt perigo" onClick={() => setApagar(true)}>Apagar tudo</button></section>}
+        {!exemplo && !servidor && <section className="cartao"><h2>Recomeçar</h2><p>Apaga todos os produtos e volta aos 8 produtos em branco.</p><button className="bt perigo" onClick={() => setApagar(true)}>Apagar tudo</button></section>}
       </div>
       <Janela titulo="Importar backup" aberta={!!novo} aoFechar={() => setNovo(null)}>
-        {novo && <Importar backup={novo} aoCancelar={() => setNovo(null)} aoConcluir={(n) => { setNovo(null); setMsg({ ruim: false, texto: n === 1 ? '1 área importada.' : `${n} áreas importadas.` }); }} />}
+        {novo && <Importar backup={novo} aoCancelar={() => setNovo(null)} aoConcluir={(n) => { setNovo(null); setMsg({ ruim: false, texto: n === 1 ? '1 produto importado.' : `${n} produtos importados.` }); }} />}
       </Janela>
       <Confirmar titulo="Apagar todos os dados?" acao="Apagar tudo" aberta={apagar} aoFechar={() => setApagar(false)}
         texto="Todas as entrevistas e notas serão apagadas. Sem um backup, não é possível recuperar."
@@ -55,7 +55,7 @@ function Importar({ backup, aoCancelar, aoConcluir }: { backup: Diagnostico; aoC
   const { dados, mudar } = useEstado();
   const vindas = backup.areas.filter(preenchida);
   const [destino, setDestino] = useState<Record<string, string>>(() => {
-    // Sugere a mesma área só quando o destino está vazio; substituir é sempre escolha de quem importa.
+    // Sugere o mesmo produto só quando o destino está vazio; substituir é sempre escolha de quem importa.
     const usados = new Set<string>();
     return Object.fromEntries(vindas.map((a) => {
       const igual = dados.areas.find((x) => !usados.has(x.id) && !preenchida(x) && (x.id === a.id || x.nome.trim().toLowerCase() === a.nome.trim().toLowerCase()));
@@ -82,18 +82,18 @@ function Importar({ backup, aoCancelar, aoConcluir }: { backup: Diagnostico; aoC
     });
     aoConcluir(total);
   };
-  if (!vindas.length) return <><p>Este backup não tem nenhuma área preenchida.</p><div className="acoes"><button className="bt" onClick={aoCancelar}>Fechar</button></div></>;
+  if (!vindas.length) return <><p>Este backup não tem nenhum produto preenchido.</p><div className="acoes"><button className="bt" onClick={aoCancelar}>Fechar</button></div></>;
   return (
     <>
-      <p>Escolha para onde vai cada área preenchida do arquivo.</p>
+      <p>Escolha para onde vai cada produto preenchido do arquivo.</p>
       {vindas.map((a) => (
         <label className="campo" key={a.id}><span>{a.nome}</span><small>{resumo(a)}</small>
           <select value={destino[a.id]} onChange={(e) => setDestino({ ...destino, [a.id]: e.target.value })}>
-            <option value={NOVA}>Criar uma área nova</option>
-            {dados.areas.map((x) => <option key={x.id} value={x.id}>{preenchida(x) ? 'Substituir' : 'Preencher'} {x.nome || 'área sem nome'}</option>)}
+            <option value={NOVA}>Criar um produto novo</option>
+            {dados.areas.map((x) => <option key={x.id} value={x.id}>{preenchida(x) ? 'Substituir' : 'Preencher'} {x.nome || 'produto sem nome'}</option>)}
             <option value={IGNORAR}>Não importar</option>
           </select></label>))}
-      {repetido && <p className="aviso ruim" role="alert">Duas áreas do arquivo estão indo para o mesmo destino.</p>}
+      {repetido && <p className="aviso ruim" role="alert">Dois produtos do arquivo estão indo para o mesmo destino.</p>}
       {substituidas.length > 0 && <p className="aviso ruim" role="alert">O conteúdo atual será apagado em: {substituidas.map((a) => a.nome).join(', ')}.</p>}
       <div className="acoes"><button className={`bt ${substituidas.length ? 'perigo' : 'pri'}`} disabled={repetido || !total} onClick={importar}>{substituidas.length ? 'Importar e substituir' : 'Importar'}</button>
         <button className="bt" onClick={aoCancelar}>Cancelar</button></div>

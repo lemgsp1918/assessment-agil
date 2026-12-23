@@ -14,12 +14,12 @@ import { ProvedorServidor } from './servidor';
 
 const COMPARTILHADO = import.meta.env.VITE_COMPARTILHADO === 'sim';
 
-const MENU = [['', 'Painel'], ['areas', 'Áreas'], ['consolidacao', 'Consolidação'], ['dados', 'Dados']];
+const MENU = [['', 'Painel'], ['areas', 'Produtos'], ['consolidacao', 'Consolidação'], ['dados', 'Dados']];
 
 function Tela({ rota }: { rota: string[] }) {
   const { dados, papel } = useEstado();
   const head = papel === 'head';
-  // O head só tem a própria área: qualquer outro endereço leva à entrevista dela.
+  // O head só tem o próprio produto: qualquer outro endereço leva à entrevista dele.
   const minha = head ? dados.areas[0] : undefined;
   const dentro = rota[0] === 'areas' && rota[1] === minha?.id && ['entrevista', 'cadastro'].includes(rota[2]);
   const [secao, id, aba = 'cadastro', item] = minha && !dentro ? ['areas', minha.id, 'entrevista'] : rota;
@@ -35,8 +35,8 @@ function Tela({ rota }: { rota: string[] }) {
   return (
     <>
       <div className="topo area-topo">
-        <div><h1>{area.nome || 'Área sem nome'}</h1><p>{area.head || 'Head não informado'} <SeloStatus status={area.status} /></p></div>
-        <nav className="abas" aria-label="Seções da área">{abas.map(([k, n, s]) => <a key={k} href={`#/areas/${area.id}/${k}${s}`} aria-current={aba === k ? 'page' : undefined}>{n}</a>)}</nav>
+        <div><h1>{area.nome || 'Produto sem nome'}</h1><p>{area.head || 'Head não informado'} <SeloStatus status={area.status} /></p></div>
+        <nav className="abas" aria-label="Seções do produto">{abas.map(([k, n, s]) => <a key={k} href={`#/areas/${area.id}/${k}${s}`} aria-current={aba === k ? 'page' : undefined}>{n}</a>)}</nav>
       </div>
       {aba === 'entrevista' ? <Entrevista key={area.id + item} area={area} passo={item ?? area.ultimoPasso} />
         : aba === 'avaliacao' ? <Avaliacao area={area} dimensao={item} /> : <Cadastro area={area} />}

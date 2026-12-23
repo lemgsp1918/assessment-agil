@@ -5,19 +5,19 @@
 | Tela | Função |
 |---|---|
 | Painel executivo | Andamento das entrevistas, perfil de maturidade, oportunidades e exportação |
-| Áreas | Cadastro de nome, head, produtos, contexto, status e data |
+| Produtos | Cadastro de nome, head, produtos, contexto, status e data |
 | Entrevista | 6 blocos e síntese. RACI na pergunta 3.11 e inventário no bloco 4 |
 | Avaliação | Uma dimensão por vez, com as respostas relacionadas ao lado |
 | Consolidação | Mapa de calor, lacunas, boas práticas, oportunidades, dores e expectativas |
 | Relatório | Versão para imprimir ou salvar em PDF |
-| Dados | Excel, backup, importação por área e dados de exemplo |
+| Dados | Excel, backup, importação por produto e dados de exemplo |
 | Entrada | Senha da coordenação ou link pessoal do head (versão Netlify) |
 
 ## Modelo de dados
 
 ```
 Diagnóstico
-├─ Área: nome, head, produtos, contexto, status, data, último passo
+├─ Produto: nome, head, produtos, contexto, status, data, último passo
 │  ├─ Respostas   por pergunta: resposta, observação, retomar depois
 │  ├─ RACI        papéis × 6 atividades (R, A, C, I ou A/R)
 │  ├─ Inventário  13 artefatos: existe, local, dono, atualizado, observação
@@ -32,13 +32,13 @@ Diagnóstico
 - **Nota sugerida:** quatro perguntas sim/não, uma por degrau. A sugestão para no primeiro "não". A nota final é escolhida pelo avaliador.
 - **Confirmação:** exige nota, evidências e justificativa. Depois disso, mudar a nota exige motivo e entra no histórico.
 - **Médias:** só contam dimensões com nota. Notas não confirmadas entram na média e aparecem tracejadas no mapa.
-- **Lacuna recorrente:** pelo menos 3 áreas avaliadas e nota até 2 em metade delas ou mais.
-- **Área de referência:** nota 4 ou 5.
+- **Lacuna recorrente:** pelo menos 3 produtos avaliados e nota até 2 em metade deles ou mais.
+- **Produto de referência:** nota 4 ou 5.
 
 | Oportunidade | Quando |
 |---|---|
-| Replicar prática interna | Lacuna recorrente e existe área de referência |
-| Criar padrão comum | Lacuna recorrente sem área de referência |
-| Nivelar as áreas | Sem lacuna recorrente, mas há áreas com nota até 2 e áreas com nota 4 ou 5 |
+| Replicar prática interna | Lacuna recorrente e existe produto de referência |
+| Criar padrão comum | Lacuna recorrente sem produto de referência |
+| Nivelar os produtos | Sem lacuna recorrente, mas há produtos com nota até 2 e produtos com nota 4 ou 5 |
 
-A ordem é pela proporção de áreas com lacuna e, no empate, pela menor média. Os limites ficam em `REGRAS`, em `src/logica.ts`.
+A ordem é pela proporção de produtos com lacuna e, no empate, pela menor média. Os limites ficam em `REGRAS`, em `src/logica.ts`.

@@ -21,7 +21,7 @@ export function novaArea(nome: string): Area {
 }
 
 export const novoDiagnostico = (): Diagnostico => ({
-  versao: 1, acoes: {}, areas: Array.from({ length: 8 }, (_, i) => novaArea(`Área ${i + 1}`)),
+  versao: 1, acoes: {}, areas: Array.from({ length: 8 }, (_, i) => novaArea(`Produto ${i + 1}`)),
 });
 
 type Obj = Record<string, unknown>;
@@ -31,8 +31,8 @@ const txt = (v: unknown): string => (typeof v === 'string' ? v : '');
 const um = <T extends string>(v: unknown, ops: readonly T[], padrao: T): T => (ops.includes(v as T) ? (v as T) : padrao);
 const ehNota = (v: unknown): v is number => Number.isInteger(v) && (v as number) >= 1 && (v as number) <= 5;
 
-/** Lê uma área de origem externa, aceitando só o formato conhecido. */
-export function lerArea(x: unknown, nomePadrao = 'Área'): Area {
+/** Lê um produto de origem externa, aceitando só o formato conhecido. */
+export function lerArea(x: unknown, nomePadrao = 'Produto'): Area {
   const a = obj(x);
   const base = novaArea(txt(a.nome) || nomePadrao);
   if (txt(a.id)) base.id = txt(a.id);
@@ -97,7 +97,7 @@ export function lerDiagnostico(bruto: unknown): Diagnostico {
   if (d.versao !== 1 || !Array.isArray(d.areas)) throw new Error('O arquivo não é um backup deste diagnóstico.');
   const ids = new Set<string>();
   const areas = d.areas.map((x, i): Area => {
-    const a = lerArea(x, `Área ${i + 1}`);
+    const a = lerArea(x, `Produto ${i + 1}`);
     if (ids.has(a.id)) a.id = novoId();
     ids.add(a.id);
     return a;

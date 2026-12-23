@@ -5,7 +5,7 @@ import type { Area, Diagnostico } from './tipos';
 /**
  * Sincronização por campo, usada no navegador e no servidor.
  * Cada operação grava um valor final, então repetir uma operação é inofensivo,
- * e duas pessoas em campos diferentes da mesma área não se sobrescrevem.
+ * e duas pessoas em campos diferentes do mesmo produto não se sobrescrevem.
  */
 export type Papel = 'coordenacao' | 'head';
 export type Op =
@@ -45,7 +45,7 @@ export function podeEditar(papel: Papel, caminho: string[], valor: unknown): boo
   return ['head', 'produtos', 'contexto', 'raci', 'inventario', 'sintese'].includes(a);
 }
 
-/** Remove da área o que o head não deve ver. */
+/** Remove do produto o que o head não deve ver. */
 export function visivelAoHead(a: Area): Area {
   return {
     ...a, avaliacoes: {},
@@ -110,7 +110,7 @@ export function diferencas(base: Diagnostico, atual: Diagnostico): Op[] {
   return ops;
 }
 
-/** Reaplica alterações locais sobre um estado mais novo. Ignora áreas que já não existem. */
+/** Reaplica alterações locais sobre um estado mais novo. Ignora produtos que já não existem. */
 export function aplicar(d: Diagnostico, ops: Op[]): Diagnostico {
   if (!ops.length) return d;
   const areas = new Map(d.areas.map((a) => [a.id, a]));

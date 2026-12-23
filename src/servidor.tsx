@@ -200,7 +200,7 @@ export function ProvedorServidor({ children }: { children: ReactNode }) {
 
   const servidor = useMemo(() => {
     const acesso = async (area: string, acao: 'gerar' | 'revogar') => {
-      await enviarRef.current(); // a área pode ter acabado de ser criada
+      await enviarRef.current(); // o produto pode ter acabado de ser criado
       return emFila(async () => {
         const r = await api('acesso', { area, acao });
         // Alterações ainda não enviadas continuam pendentes sobre o estado novo.
@@ -255,7 +255,7 @@ function Entrar({ aviso, aoEntrar }: { aviso: string; aoEntrar: () => Promise<un
     <main className="entrada">
       <h1>Diagnóstico de Product Operations</h1>
       {aviso && <p className="aviso ruim" role="alert">{aviso}</p>}
-      <section className="cartao"><h2>É head de uma área?</h2><p>Abra o link pessoal que a coordenação enviou. Não é preciso senha.</p></section>
+      <section className="cartao"><h2>É head de um produto?</h2><p>Abra o link pessoal que a coordenação enviou. Não é preciso senha.</p></section>
       <form className="cartao" onSubmit={enviar}>
         <h2>Coordenação</h2>
         <Campo rotulo="Senha"><input type="password" autoComplete="current-password" required value={senha} onChange={(e) => setSenha(e.target.value)} /></Campo>

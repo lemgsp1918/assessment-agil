@@ -107,7 +107,7 @@ async function gravar(q: Consulta, s: Sessao, ops: unknown) {
   const buscar = async (id: string) => {
     if (!areas.has(id)) {
       const [l] = await q<{ dados: unknown }>('SELECT dados FROM areas WHERE id = $1', [id]);
-      if (!l) return undefined; // área excluída por outra pessoa
+      if (!l) return undefined; // produto excluído por outra pessoa
       areas.set(id, { ...lerArea(l.dados, ''), id, nome: nomeDe(l.dados) });
     }
     return areas.get(id);
@@ -129,7 +129,7 @@ async function gravar(q: Consulta, s: Sessao, ops: unknown) {
       const a = lerArea(op.area);
       if (!/^[\w-]{1,60}$/.test(a.id)) throw new Falha(400, 'Identificador inválido.');
       const [{ n }] = await q<{ n: number }>('SELECT count(*)::int AS n FROM areas');
-      if (n >= LIMITES.areas) throw new Falha(400, `O limite é de ${LIMITES.areas} áreas.`);
+      if (n >= LIMITES.areas) throw new Falha(400, `O limite é de ${LIMITES.areas} produtos.`);
       await q('INSERT INTO areas (id, dados) VALUES ($1, $2) ON CONFLICT (id) DO NOTHING', [a.id, JSON.stringify(a)]);
     } else if (op.t === 'excluir') {
       areas.delete(String(op.id));
@@ -157,7 +157,7 @@ async function acesso(q: Consulta, s: Sessao, b: Record<string, unknown>) {
     return {};
   }
   if (b.acao !== 'gerar') throw new Falha(400, 'Ação desconhecida.');
-  if (!(await q('SELECT 1 FROM areas WHERE id = $1', [id])).length) throw new Falha(404, 'Área não encontrada.');
+  if (!(await q('SELECT 1 FROM areas WHERE id = $1', [id])).length) throw new Falha(404, 'Produto não encontrado.');
   const token = novoSegredo();
   await q(`INSERT INTO acessos (area_id, token_hash) VALUES ($1, $2)
     ON CONFLICT (area_id) DO UPDATE SET token_hash = excluded.token_hash, criado_em = now(), ultimo_uso = NULL`, [id, hash(token)]);
