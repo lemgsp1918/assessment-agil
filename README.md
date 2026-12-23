@@ -20,6 +20,10 @@ npm run build    # gera a pasta dist/, publicável em qualquer hospedagem estát
 
 Para conhecer a ferramenta, use **Dados > Ver com dados de exemplo**. O exemplo fica separado dos dados reais.
 
+## Publicação
+
+Cada mudança na `main` é testada, compilada e publicada no GitHub Pages por `.github/workflows/publicar.yml`. Em **Settings > Pages**, a opção **Source** precisa estar em **GitHub Actions**. Com "Deploy from a branch", o Pages publica o código sem compilar e o site abre em branco.
+
 ## Onde ficam os dados
 
 Somente no navegador em que as entrevistas foram feitas (`localStorage`). Não há servidor nem login, e outro computador não vê os mesmos dados. Baixe um backup em **Dados** depois de cada entrevista. Qualquer pessoa com acesso ao navegador consegue ler as respostas.
