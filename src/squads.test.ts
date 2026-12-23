@@ -29,6 +29,10 @@ describe('organograma', () => {
     expect(niveis(d.squads[1], d.pessoas).map((n) => n.map((g) => g.papel))).toEqual([['head'], ['po'], ['abap-dev', 'qa']]);
     expect(niveis(d.squads[0], d.pessoas).map((n) => n.length)).toEqual([1, 3, 7]);
   });
+  it('põe o Tech Lead na gestão, ao lado de PO e SM', () => {
+    const d = base([0, (['backend', 'tech-lead', 'sm', 'po', 'head'] as const).map((papel) => ({ pessoaId: 'a', papel }))]);
+    expect(niveis(d.squads[0], d.pessoas).map((n) => n.map((g) => g.papel))).toEqual([['head'], ['po', 'sm', 'tech-lead'], ['backend']]);
+  });
   it('divide em linhas equilibradas', () => {
     expect(emLinhas([1, 2, 3, 4, 5, 6, 7], 5)).toEqual([[1, 2, 3, 4], [5, 6, 7]]);
     expect(emLinhas([1, 2], 5)).toEqual([[1, 2]]);
