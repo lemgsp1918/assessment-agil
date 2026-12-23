@@ -50,9 +50,33 @@ export interface Area {
   sintese: Sintese;
 }
 
+/** Nível no organograma: 1 = head, 2 = gestão, 3 = time. A ordem aqui é a ordem na tela. */
+export const PAPEIS_SQUAD = [
+  { id: 'head', nome: 'Head', nivel: 1 },
+  { id: 'pm', nome: 'PM', nivel: 2 },
+  { id: 'po', nome: 'PO', nivel: 2 },
+  { id: 'sm', nome: 'SM', nivel: 2 },
+  { id: 'consultor-funcional', nome: 'Consultor Funcional', nivel: 3 },
+  { id: 'abap-dev', nome: 'ABAP/Dev', nivel: 3 },
+  { id: 'arquiteto', nome: 'Arquiteto', nivel: 3 },
+  { id: 'qa', nome: 'QA', nivel: 3 },
+  { id: 'ux', nome: 'UX', nivel: 3 },
+  { id: 'analista-suporte', nome: 'Analista de Suporte', nivel: 3 },
+  { id: 'pessoa-chave', nome: 'Pessoa Chave', nivel: 3 },
+] as const;
+export type PapelSquad = (typeof PAPEIS_SQUAD)[number]['id'];
+
+/** O `id` identifica a pessoa; duas pessoas podem ter o mesmo nome. */
+export interface Pessoa { id: string; nome: string }
+export interface Integrante { pessoaId: string; papel: PapelSquad }
+export interface Squad { id: string; areaId: string; nome: string; descricao: string; integrantes: Integrante[] }
+
 export interface Diagnostico {
   versao: 1;
   areas: Area[];
+  squads: Squad[];
+  /** Só pessoas vinculadas a alguma squad. */
+  pessoas: Pessoa[];
   /** Ação de Product Operations por dimensão, quando editada. */
   acoes: Record<string, string>;
 }

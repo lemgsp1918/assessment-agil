@@ -1,6 +1,6 @@
-import { AVALIACAO_VAZIA, ITEM_VAZIO, lerArea, RESPOSTA_VAZIA } from './modelo';
+import { ajustarSquads, AVALIACAO_VAZIA, ITEM_VAZIO, lerArea, RESPOSTA_VAZIA } from './modelo';
 import { ARTEFATOS, ATIVIDADES_RACI, DIMENSOES, PERGUNTAS } from './roteiro';
-import type { Area, Diagnostico } from './tipos';
+import type { Area, Diagnostico, Integrante, Pessoa, Squad } from './tipos';
 
 /**
  * Sincronização por campo, usada no navegador e no servidor.
@@ -12,7 +12,16 @@ export type Op =
   | { t: 'criar'; area: Area }
   | { t: 'excluir'; id: string }
   | { t: 'campo'; id: string; caminho: string[]; valor: unknown }
-  | { t: 'acao'; dimensao: string; valor: string | null };
+  | { t: 'acao'; dimensao: string; valor: string | null }
+  /** Garante que a pessoa existe; nunca troca o nome de quem já está cadastrado. */
+  | { t: 'pessoa'; pessoa: Pessoa }
+  | { t: 'renomearPessoa'; id: string; nome: string }
+  | { t: 'criarSquad'; squad: Squad }
+  | { t: 'campoSquad'; id: string; campo: CampoSquad; valor: string | Integrante[] }
+  | { t: 'excluirSquad'; id: string };
+
+export const CAMPOS_SQUAD = ['nome', 'descricao', 'integrantes'] as const;
+export type CampoSquad = (typeof CAMPOS_SQUAD)[number];
 
 const PERFIL = ['nome', 'head', 'produtos', 'contexto', 'status', 'data'] as const;
 const RESPOSTA = ['resposta', 'observacao', 'retomar'] as const;
@@ -92,6 +101,39 @@ function camposDiferentes(a: Area, b: Area): Op[] {
   return ops;
 }
 
+function squadsDiferentes(base: Diagnostico, atual: Diagnostico): Op[] {
+  const ops: Op[] = [];
+  const areas = new Set(atual.areas.map((a) => a.id));
+  const antes = new Map(base.squads.map((s) => [s.id, s]));
+  const depois = new Set(atual.squads.map((s) => s.id));
+  const pessoas = new Map(atual.pessoas.map((p) => [p.id, p]));
+  // Quem é vinculado segue junto: outra pessoa pode ter removido o último vínculo dela.
+  const garantir = (s: Squad) => {
+    for (const id of new Set(s.integrantes.map((i) => i.pessoaId))) {
+      const pessoa = pessoas.get(id);
+      if (pessoa) ops.push({ t: 'pessoa', pessoa });
+    }
+  };
+  // Excluir o produto já leva as squads dele.
+  for (const s of base.squads) if (!depois.has(s.id) && areas.has(s.areaId)) ops.push({ t: 'excluirSquad', id: s.id });
+  for (const s of atual.squads) {
+    const b = antes.get(s.id);
+    if (!b) { garantir(s); ops.push({ t: 'criarSquad', squad: s }); }
+    else if (b !== s) {
+      for (const campo of CAMPOS_SQUAD) {
+        if (JSON.stringify(b[campo]) === JSON.stringify(s[campo])) continue;
+        if (campo === 'integrantes') garantir(s);
+        ops.push({ t: 'campoSquad', id: s.id, campo, valor: s[campo] });
+      }
+    }
+  }
+  for (const p of base.pessoas) {
+    const nome = pessoas.get(p.id)?.nome;
+    if (nome !== undefined && nome !== p.nome) ops.push({ t: 'renomearPessoa', id: p.id, nome });
+  }
+  return ops;
+}
+
 /** O que mudou de `base` para `atual`. */
 export function diferencas(base: Diagnostico, atual: Diagnostico): Op[] {
   if (base === atual) return [];
@@ -107,6 +149,7 @@ export function diferencas(base: Diagnostico, atual: Diagnostico): Op[] {
   for (const { id } of DIMENSOES) {
     if (base.acoes[id] !== atual.acoes[id]) ops.push({ t: 'acao', dimensao: id, valor: atual.acoes[id] ?? null });
   }
+  ops.push(...squadsDiferentes(base, atual));
   return ops;
 }
 
@@ -116,14 +159,26 @@ export function aplicar(d: Diagnostico, ops: Op[]): Diagnostico {
   const areas = new Map(d.areas.map((a) => [a.id, a]));
   const mudadas = new Set<string>();
   const acoes = { ...d.acoes };
+  const squads = new Map(d.squads.map((s) => [s.id, s]));
+  const pessoas = new Map(d.pessoas.map((p) => [p.id, p]));
   for (const op of ops) {
     if (op.t === 'criar') { if (!areas.has(op.area.id)) areas.set(op.area.id, op.area); }
     else if (op.t === 'excluir') areas.delete(op.id);
     else if (op.t === 'acao') { if (op.valor === null) delete acoes[op.dimensao]; else acoes[op.dimensao] = op.valor; }
-    else {
+    else if (op.t === 'pessoa') { if (!pessoas.has(op.pessoa.id)) pessoas.set(op.pessoa.id, op.pessoa); }
+    else if (op.t === 'renomearPessoa') { if (pessoas.has(op.id)) pessoas.set(op.id, { id: op.id, nome: op.nome }); }
+    else if (op.t === 'criarSquad') squads.set(op.squad.id, op.squad);
+    else if (op.t === 'excluirSquad') squads.delete(op.id);
+    else if (op.t === 'campoSquad') {
+      const s = squads.get(op.id);
+      if (s && CAMPOS_SQUAD.includes(op.campo)) squads.set(op.id, { ...s, [op.campo]: op.valor });
+    } else {
       const a = areas.get(op.id);
       if (a && caminhoValido(op.caminho)) { areas.set(op.id, gravarCampo(a, op.caminho, op.valor)); mudadas.add(op.id); }
     }
   }
-  return { ...d, acoes, areas: [...areas.values()].map((a) => (mudadas.has(a.id) ? { ...lerArea(a, ''), nome: a.nome } : a)) };
+  return ajustarSquads({
+    ...d, acoes, squads: [...squads.values()], pessoas: [...pessoas.values()],
+    areas: [...areas.values()].map((a) => (mudadas.has(a.id) ? { ...lerArea(a, ''), nome: a.nome } : a)),
+  });
 }
