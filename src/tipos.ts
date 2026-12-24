@@ -59,6 +59,7 @@ export const PAPEIS_SQUAD = [
   { id: 'tech-lead', nome: 'Tech Lead', nivel: 2 },
   { id: 'consultor-funcional', nome: 'Consultor Funcional', nivel: 3 },
   { id: 'abap-dev', nome: 'ABAP/Dev', nivel: 3 },
+  { id: 'desenvolvedor', nome: 'Desenvolvedor', nivel: 3 },
   { id: 'backend', nome: 'Backend', nivel: 3 },
   { id: 'frontend', nome: 'Frontend', nivel: 3 },
   { id: 'arquiteto', nome: 'Arquiteto', nivel: 3 },
